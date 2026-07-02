@@ -45,7 +45,7 @@ function gameLoop() {
   ctx.fillRect(0, 300, canvas.width, 100);
 
   // Sonic (desenho simples por enquanto)
-  ctx.fillStyle = '#00F';
+  ctx.fillStyle = 'white';
   ctx.fillRect(sonic.x, sonic.y, sonic.width, sonic.height);
   
   // Olhos
