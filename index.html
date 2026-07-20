@@ -3,103 +3,214 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard de Pendências</title>
+<title>Dashboard Kanban</title>
 <style>
-* { box-sizing: border-box; }
-body { font-family: sans-serif; margin: 0; padding: 20px; background: #f0f2f5; display: flex; flex-direction: column; gap: 20px; }
-.input-group { display: flex; gap: 10px; width: 100%; max-width: 600px; }
-input { padding: 10px; flex: 1; border: 1px solid #ccc; border-radius: 4px; }
-button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
-button:hover { background: #0056b3; }
-.board { display: flex; gap: 20px; overflow-x: auto; align-items: flex-start; }
-.column { background: white; padding: 15px; border-radius: 8px; width: 300px; min-height: 200px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-h2 { margin: 0 0 10px 0; font-size: 18px; color: #333; text-align: center; }
-.task { background: #e9ecef; padding: 10px; border-radius: 4px; cursor: move; display: flex; justify-content: space-between; align-items: center; }
-.task button { background: #dc3545; padding: 5px 10px; font-size: 12px; }
-.task button:hover { background: #bd2130; }
-#done .task button { display: none; } /* Ocultar botão na coluna de concluídos */
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background: #f4f6f8; display: flex; flex-direction: column; gap: 20px; color: #333; }
+  
+  .input-container { display: flex; gap: 10px; width: 100%; max-width: 600px; margin: 0 auto; }
+  input[type="text"] { padding: 12px; flex: 1; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; outline: none; }
+  input[type="text"]:focus { border-color: #007bff; }
+  
+  button.btn-add { padding: 12px 20px; background: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
+  button.btn-add:hover { background: #0056b3; }
+  
+  .board { display: flex; gap: 20px; overflow-x: auto; align-items: flex-start; padding-bottom: 10px; }
+  .column { background: #ebecf0; padding: 15px; border-radius: 8px; width: 320px; min-width: 280px; min-height: 350px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+  
+  h2 { margin: 0 0 10px 0; font-size: 18px; text-align: center; color: #444; border-bottom: 2px solid #ddd; padding-bottom: 8px; }
+  
+  .task { background: white; padding: 12px; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: transform 0.1s; }
+  .task:active { cursor: grabbing; }
+  
+  .task-text { font-size: 15px; word-break: break-word; }
+  .task-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+  
+  .btn-move { background: #e2e8f0; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .btn-move:hover { background: #cbd5e1; }
+  .btn-delete { background: #ff4d4d; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .btn-delete:hover { background: #cc0000; }
+
+  .clear-container { margin-top: auto; padding-top: 10px; }
+  .btn-clear { width: 100%; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+  .btn-clear:hover { background: #5a6268; }
 </style>
+
+<!-- Configuração e Lógica do Firebase via Módulo -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getDatabase, ref, set, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+  import { firebaseConfig } from "./firebase-config.js";
+
+  // Inicializa o Firebase
+  const app = initializeApp(firebaseConfig);
+  const database = getDatabase(app);
+  const tasksRef = ref(database, 'tasks');
+
+  // Adicionar Tarefa
+  window.addTask = function() {
+    const input = document.getElementById('taskInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const newTaskRef = push(tasksRef);
+    set(newTaskRef, {
+      text: text,
+      status: 'todo',
+      createdAt: Date.now()
+    });
+
+    input.value = '';
+  };
+
+  // Mover Tarefa para outro Status
+  window.moveTask = function(taskId, newStatus) {
+    const specificTaskRef = ref(database, 'tasks/' + taskId);
+    update(specificTaskRef, { status: newStatus });
+  };
+
+  // Deletar Tarefa individual
+  window.deleteTask = function(taskId) {
+    const specificTaskRef = ref(database, 'tasks/' + taskId);
+    remove(specificTaskRef);
+  };
+
+  // Limpar todas as tarefas concluídas
+  window.clearDone = function() {
+    onValue(tasksRef, (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
+      
+      Object.keys(data).forEach(id => {
+        if (data[id].status === 'done') {
+          remove(ref(database, 'tasks/' + id));
+        }
+      });
+    }, { onlyOnce: true });
+  };
+
+  // Drag and Drop (Arrastar e Soltar)
+  window.allowDrop = function(ev) {
+    ev.preventDefault();
+  };
+
+  window.drag = function(ev) {
+    ev.dataTransfer.setData("text", ev.target.id);
+  };
+
+  window.drop = function(ev, newStatus) {
+    ev.preventDefault();
+    const taskId = ev.dataTransfer.getData("text");
+    if (taskId) {
+      window.moveTask(taskId, newStatus);
+    }
+  };
+
+  // Sincronização em tempo real do Banco de Dados
+  onValue(tasksRef, (snapshot) => {
+    const data = snapshot.val();
+    
+    // Limpar colunas
+    document.getElementById('todo-list').innerHTML = '';
+    document.getElementById('in-progress-list').innerHTML = '';
+    document.getElementById('done-list').innerHTML = '';
+
+    if (!data) return;
+
+    // Renderizar cada tarefa na coluna correspondente
+    Object.keys(data).forEach(id => {
+      const task = data[id];
+      const taskEl = createTaskElement(id, task.text, task.status);
+      
+      if (task.status === 'todo') {
+        document.getElementById('todo-list').appendChild(taskEl);
+      } else if (task.status === 'in-progress') {
+        document.getElementById('in-progress-list').appendChild(taskEl);
+      } else if (task.status === 'done') {
+        document.getElementById('done-list').appendChild(taskEl);
+      }
+    });
+  });
+
+  // Criar elemento HTML da tarefa
+  function createTaskElement(id, text, status) {
+    const div = document.createElement('div');
+    div.className = 'task';
+    div.id = id;
+    div.draggable = true;
+    div.ondragstart = window.drag;
+
+    const spanText = document.createElement('span');
+    spanText.className = 'task-text';
+    spanText.innerText = text;
+
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'task-actions';
+
+    // Botões de Navegação entre colunas
+    const navDiv = document.createElement('div');
+    if (status === 'todo') {
+      navDiv.innerHTML = `<button class="btn-move" onclick="moveTask('${id}', 'in-progress')">▶ Em Andamento</button>`;
+    } else if (status === 'in-progress') {
+      navDiv.innerHTML = `
+        <button class="btn-move" onclick="moveTask('${id}', 'todo')">◀ A Fazer</button>
+        <button class="btn-move" onclick="moveTask('${id}', 'done')">▶ Concluído</button>
+      `;
+    } else if (status === 'done') {
+      navDiv.innerHTML = `<button class="btn-move" onclick="moveTask('${id}', 'in-progress')">◀ Em Andamento</button>`;
+    }
+
+    const btnDelete = document.createElement('button');
+    btnDelete.className = 'btn-delete';
+    btnDelete.innerText = 'Excluir';
+    btnDelete.onclick = () => window.deleteTask(id);
+
+    actionsDiv.appendChild(navDiv);
+    actionsDiv.appendChild(btnDelete);
+
+    div.appendChild(spanText);
+    div.appendChild(actionsDiv);
+
+    return div;
+  }
+
+  // Permitir adicionar apertando a tecla Enter
+  document.getElementById('taskInput').addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') {
+      window.addTask();
+    }
+  });
+</script>
 </head>
 <body>
 
-<div class="input-group">
-  <input type="text" id="taskInput" placeholder="Nova tarefa...">
-  <button onclick="addTask()">Adicionar</button>
-</div>
-
-<div class="board">
-  <div class="column" id="todo" ondrop="drop(event)" ondragover="allowDrop(event)">
-    <h2>A Fazer</h2>
+  <div class="input-container">
+    <input type="text" id="taskInput" placeholder="Digite uma nova tarefa...">
+    <button class="btn-add" onclick="addTask()">Adicionar</button>
   </div>
-  <div class="column" id="in-progress" ondrop="drop(event)" ondragover="allowDrop(event)">
-    <h2>Em Andamento</h2>
+
+  <div class="board">
+    <!-- Coluna A Fazer -->
+    <div class="column" id="todo" ondrop="drop(event, 'todo')" ondragover="allowDrop(event)">
+      <h2>A Fazer</h2>
+      <div id="todo-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    </div>
+
+    <!-- Coluna Em Andamento -->
+    <div class="column" id="in-progress" ondrop="drop(event, 'in-progress')" ondragover="allowDrop(event)">
+      <h2>Em Andamento</h2>
+      <div id="in-progress-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    </div>
+
+    <!-- Coluna Concluído -->
+    <div class="column" id="done" ondrop="drop(event, 'done')" ondragover="allowDrop(event)">
+      <h2>Concluído</h2>
+      <div id="done-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      <div class="clear-container">
+        <button class="btn-clear" onclick="clearDone()">Limpar Concluídos</button>
+      </div>
+    </div>
   </div>
-  <div class="column" id="done" ondrop="drop(event)" ondragover="allowDrop(event)">
-    <h2>Concluído</h2>
-    <button onclick="clearDone()" style="background:#6c757d; margin-top:auto;">Limpar Concluídos</button>
-  </div>
-</div>
-
-<script>
-let taskId = 0;
-
-function addTask() {
-  const input = document.getElementById('taskInput');
-  const text = input.value.trim();
-  if (!text) return;
-  const task = createTaskElement(text);
-  document.getElementById('todo').appendChild(task);
-  input.value = '';
-}
-
-function createTaskElement(text) {
-  const div = document.createElement('div');
-  div.className = 'task';
-  div.draggable = true;
-  div.id = 'task-' + taskId++;
-  div.ondragstart = drag;
-  
-  const span = document.createElement('span');
-  span.innerText = text;
-  
-  const btn = document.createElement('button');
-  btn.innerText = 'Excluir';
-  btn.onclick = () => div.remove();
-  
-  div.appendChild(span);
-  div.appendChild(btn);
-  return div;
-}
-
-function allowDrop(ev) {
-  ev.preventDefault();
-}
-
-function drag(ev) {
-  ev.dataTransfer.setData("text", ev.target.id);
-}
-
-function drop(ev) {
-  ev.preventDefault();
-  const data = ev.dataTransfer.getData("text");
-  const el = document.getElementById(data);
-  let target = ev.target;
-  while (target && !target.classList.contains('column')) {
-    target = target.parentElement;
-  }
-  if (target) {
-    target.appendChild(el);
-  }
-}
-
-function clearDone() {
-  const doneCol = document.getElementById('done');
-  const tasks = doneCol.getElementsByClassName('task');
-  while(tasks.length > 0){
-    tasks[0].remove();
-  }
-}
-</script>
 
 </body>
 </html>
