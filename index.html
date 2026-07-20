@@ -15,24 +15,51 @@
   button.btn-add { padding: 12px 20px; background: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
   button.btn-add:hover { background: #0056b3; }
   
-  .board { display: flex; gap: 20px; overflow-x: auto; align-items: flex-start; padding-bottom: 10px; }
-  .column { background: #ebecf0; padding: 15px; border-radius: 8px; width: 320px; min-width: 280px; min-height: 350px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+  /* Ajuste 3: Layout responsivo (Colunas empilhadas/vertical no celular e lado a lado no PC) */
+  .board { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1200px; margin: 0 auto; }
+  @media (min-width: 768px) {
+    .board { flex-direction: row; overflow-x: auto; align-items: flex-start; padding-bottom: 10px; }
+  }
+
+  .column { background: #ebecf0; padding: 15px; border-radius: 8px; width: 100%; min-height: 200px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+  @media (min-width: 768px) {
+    .column { width: 320px; min-width: 280px; min-height: 350px; }
+  }
+
+  /* Ajuste 1: Bordas coloridas nas colunas de cada etapa */
+  #todo { border-top: 6px solid #dc3545; }        /* Vermelho */
+  #in-progress { border-top: 6px solid #ffc107; } /* Amarelo */
+  #done { border-top: 6px solid #28a745; }        /* Verde */
   
   h2 { margin: 0 0 10px 0; font-size: 18px; text-align: center; color: #444; border-bottom: 2px solid #ddd; padding-bottom: 8px; }
   
-  .task { background: white; padding: 12px; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: transform 0.1s; }
+  .task { background: white; padding: 12px; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: transform 0.1s; }
   .task:active { cursor: grabbing; }
   
-  .task-text { font-size: 15px; word-break: break-word; }
-  .task-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+  .task-text { font-size: 15px; font-weight: bold; word-break: break-word; color: #222; }
+
+  /* Ajuste 4: Estilo do campo de observações gerais */
+  .obs-container { display: flex; flex-direction: column; gap: 4px; }
+  .obs-label { font-size: 11px; font-weight: bold; color: #666; text-transform: uppercase; }
+  .obs-input { padding: 6px 8px; font-size: 13px; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; }
+  .obs-input:focus { border-color: #007bff; background: #fff; outline: none; }
   
-  .btn-move { background: #e2e8f0; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
-  .btn-move:hover { background: #cbd5e1; }
-  .btn-delete { background: #ff4d4d; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
-  .btn-delete:hover { background: #cc0000; }
+  .task-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; flex-wrap: wrap; gap: 5px; }
+  
+  /* Ajuste 2: Botões com cores correspondentes à etapa de destino */
+  .btn-move { border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; color: white; }
+  .btn-to-todo { background-color: #dc3545; }        /* Vermelho */
+  .btn-to-todo:hover { background-color: #bd2130; }
+  .btn-to-in-progress { background-color: #d39e00; }  /* Amarelo escuro para melhor leitura de texto em branco */
+  .btn-to-in-progress:hover { background-color: #b38600; }
+  .btn-to-done { background-color: #28a745; }        /* Verde */
+  .btn-to-done:hover { background-color: #1e7e34; }
+
+  .btn-delete { background: #6c757d; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .btn-delete:hover { background: #5a6268; }
 
   .clear-container { margin-top: auto; padding-top: 10px; }
-  .btn-clear { width: 100%; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+  .btn-clear { width: 100%; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; }
   .btn-clear:hover { background: #5a6268; }
 </style>
 
@@ -56,6 +83,7 @@
     const newTaskRef = push(tasksRef);
     set(newTaskRef, {
       text: text,
+      obs: '',
       status: 'todo',
       createdAt: Date.now()
     });
@@ -67,6 +95,12 @@
   window.moveTask = function(taskId, newStatus) {
     const specificTaskRef = ref(database, 'tasks/' + taskId);
     update(specificTaskRef, { status: newStatus });
+  };
+
+  // Ajuste 4: Atualizar a observação da tarefa no Firebase ao alterar
+  window.updateTaskObs = function(taskId, newObs) {
+    const specificTaskRef = ref(database, 'tasks/' + taskId);
+    update(specificTaskRef, { obs: newObs });
   };
 
   // Deletar Tarefa individual
@@ -89,7 +123,7 @@
     }, { onlyOnce: true });
   };
 
-  // Drag and Drop (Arrastar e Soltar)
+  // Drag and Drop (Arrastar e Soltar no PC)
   window.allowDrop = function(ev) {
     ev.preventDefault();
   };
@@ -120,7 +154,7 @@
     // Renderizar cada tarefa na coluna correspondente
     Object.keys(data).forEach(id => {
       const task = data[id];
-      const taskEl = createTaskElement(id, task.text, task.status);
+      const taskEl = createTaskElement(id, task.text, task.obs || '', task.status);
       
       if (task.status === 'todo') {
         document.getElementById('todo-list').appendChild(taskEl);
@@ -133,31 +167,55 @@
   });
 
   // Criar elemento HTML da tarefa
-  function createTaskElement(id, text, status) {
+  function createTaskElement(id, text, obs, status) {
     const div = document.createElement('div');
     div.className = 'task';
     div.id = id;
     div.draggable = true;
     div.ondragstart = window.drag;
 
+    // Título da Tarefa
     const spanText = document.createElement('span');
     spanText.className = 'task-text';
     spanText.innerText = text;
 
+    // Ajuste 4: Campo de Observações Gerais
+    const obsContainer = document.createElement('div');
+    obsContainer.className = 'obs-container';
+    
+    const obsLabel = document.createElement('span');
+    obsLabel.className = 'obs-label';
+    obsLabel.innerText = 'Obs. Gerais:';
+    
+    const obsInput = document.createElement('input');
+    obsInput.type = 'text';
+    obsInput.className = 'obs-input';
+    obsInput.value = obs;
+    obsInput.placeholder = 'Adicionar observação...';
+    
+    // Salva a observação no banco quando o usuário termina de digitar (perde o foco) ou aperta Enter
+    obsInput.onchange = (e) => window.updateTaskObs(id, e.target.value);
+
+    obsContainer.appendChild(obsLabel);
+    obsContainer.appendChild(obsInput);
+
     const actionsDiv = document.createElement('div');
     actionsDiv.className = 'task-actions';
 
-    // Botões de Navegação entre colunas
+    // Ajuste 2: Botões de navegação com cores da etapa de destino
     const navDiv = document.createElement('div');
+    navDiv.style.display = 'flex';
+    navDiv.style.gap = '5px';
+
     if (status === 'todo') {
-      navDiv.innerHTML = `<button class="btn-move" onclick="moveTask('${id}', 'in-progress')">▶ Em Andamento</button>`;
+      navDiv.innerHTML = `<button class="btn-move btn-to-in-progress" onclick="moveTask('${id}', 'in-progress')">▶ Em Andamento</button>`;
     } else if (status === 'in-progress') {
       navDiv.innerHTML = `
-        <button class="btn-move" onclick="moveTask('${id}', 'todo')">◀ A Fazer</button>
-        <button class="btn-move" onclick="moveTask('${id}', 'done')">▶ Concluído</button>
+        <button class="btn-move btn-to-todo" onclick="moveTask('${id}', 'todo')">◀ A Fazer</button>
+        <button class="btn-move btn-to-done" onclick="moveTask('${id}', 'done')">▶ Concluído</button>
       `;
     } else if (status === 'done') {
-      navDiv.innerHTML = `<button class="btn-move" onclick="moveTask('${id}', 'in-progress')">◀ Em Andamento</button>`;
+      navDiv.innerHTML = `<button class="btn-move btn-to-in-progress" onclick="moveTask('${id}', 'in-progress')">◀ Em Andamento</button>`;
     }
 
     const btnDelete = document.createElement('button');
@@ -169,6 +227,7 @@
     actionsDiv.appendChild(btnDelete);
 
     div.appendChild(spanText);
+    div.appendChild(obsContainer);
     div.appendChild(actionsDiv);
 
     return div;
@@ -190,19 +249,19 @@
   </div>
 
   <div class="board">
-    <!-- Coluna A Fazer -->
+    <!-- Coluna A Fazer (Borda Vermelha) -->
     <div class="column" id="todo" ondrop="drop(event, 'todo')" ondragover="allowDrop(event)">
       <h2>A Fazer</h2>
       <div id="todo-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
     </div>
 
-    <!-- Coluna Em Andamento -->
+    <!-- Coluna Em Andamento (Borda Amarela) -->
     <div class="column" id="in-progress" ondrop="drop(event, 'in-progress')" ondragover="allowDrop(event)">
       <h2>Em Andamento</h2>
       <div id="in-progress-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
     </div>
 
-    <!-- Coluna Concluído -->
+    <!-- Coluna Concluído (Borda Verde) -->
     <div class="column" id="done" ondrop="drop(event, 'done')" ondragover="allowDrop(event)">
       <h2>Concluído</h2>
       <div id="done-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
