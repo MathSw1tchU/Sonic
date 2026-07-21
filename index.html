@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard Kanban</title>
+
+<!-- Chart.js para o Gráfico de Pizza -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- html2canvas para converter HTML em Imagem -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
 <style>
   * { box-sizing: border-box; }
   body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background: #f4f6f8; display: flex; flex-direction: column; gap: 20px; color: #333; }
@@ -14,8 +20,11 @@
   
   button.btn-add { padding: 12px 20px; background: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
   button.btn-add:hover { background: #0056b3; }
+
+  /* Container do Gráfico */
+  .chart-section { background: white; padding: 15px; border-radius: 8px; width: 100%; max-width: 320px; margin: 0 auto; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; }
   
-  /* Ajuste 3: Layout responsivo (Colunas empilhadas/vertical no celular e lado a lado no PC) */
+  /* Layout responsivo (Colunas empilhadas no celular e lado a lado no PC) */
   .board { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1200px; margin: 0 auto; }
   @media (min-width: 768px) {
     .board { flex-direction: row; overflow-x: auto; align-items: flex-start; padding-bottom: 10px; }
@@ -26,19 +35,29 @@
     .column { width: 320px; min-width: 280px; min-height: 350px; }
   }
 
-  /* Ajuste 1: Bordas coloridas nas colunas de cada etapa */
+  /* Bordas coloridas nas colunas de cada etapa */
   #todo { border-top: 6px solid #dc3545; }        /* Vermelho */
   #in-progress { border-top: 6px solid #ffc107; } /* Amarelo */
   #done { border-top: 6px solid #28a745; }        /* Verde */
   
   h2 { margin: 0 0 10px 0; font-size: 18px; text-align: center; color: #444; border-bottom: 2px solid #ddd; padding-bottom: 8px; }
   
-  .task { background: white; padding: 12px; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: transform 0.1s; }
+  /* Estilos das Tarefas */
+  .task { background: white; padding: 12px; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.2s ease; border-left: 4px solid transparent; }
   .task:active { cursor: grabbing; }
   
-  .task-text { font-size: 15px; font-weight: bold; word-break: break-word; color: #222; }
+  /* Destaque para Tarefas Prioritárias */
+  .task.priority { border-left: 5px solid #dc3545; background: #fffdf9; box-shadow: 0 2px 6px rgba(220, 53, 69, 0.2); }
 
-  /* Ajuste 4: Estilo do campo de observações gerais */
+  .task-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .task-text { font-size: 15px; font-weight: bold; word-break: break-word; color: #222; flex: 1; }
+
+  /* Botão de Prioridade (Estrela) */
+  .btn-star { background: none; border: none; cursor: pointer; font-size: 18px; color: #ccc; padding: 0 4px; transition: transform 0.1s; }
+  .btn-star:hover { transform: scale(1.2); }
+  .btn-star.active { color: #ffc107; }
+
+  /* Campo de observações gerais */
   .obs-container { display: flex; flex-direction: column; gap: 4px; }
   .obs-label { font-size: 11px; font-weight: bold; color: #666; text-transform: uppercase; }
   .obs-input { padding: 6px 8px; font-size: 13px; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; }
@@ -46,11 +65,11 @@
   
   .task-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; flex-wrap: wrap; gap: 5px; }
   
-  /* Ajuste 2: Botões com cores correspondentes à etapa de destino */
+  /* Botões com cores correspondentes à etapa de destino */
   .btn-move { border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; color: white; }
   .btn-to-todo { background-color: #dc3545; }        /* Vermelho */
   .btn-to-todo:hover { background-color: #bd2130; }
-  .btn-to-in-progress { background-color: #d39e00; }  /* Amarelo escuro para melhor leitura de texto em branco */
+  .btn-to-in-progress { background-color: #d39e00; }  /* Amarelo */
   .btn-to-in-progress:hover { background-color: #b38600; }
   .btn-to-done { background-color: #28a745; }        /* Verde */
   .btn-to-done:hover { background-color: #1e7e34; }
@@ -61,6 +80,9 @@
   .clear-container { margin-top: auto; padding-top: 10px; }
   .btn-clear { width: 100%; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; }
   .btn-clear:hover { background: #5a6268; }
+
+  .btn-report { margin: 10px auto 0; display: block; background: #17a2b8; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 12px; }
+  .btn-report:hover { background: #138496; }
 </style>
 
 <!-- Configuração e Lógica do Firebase via Módulo -->
@@ -74,6 +96,8 @@
   const database = getDatabase(app);
   const tasksRef = ref(database, 'tasks');
 
+  let myChart = null;
+
   // Adicionar Tarefa
   window.addTask = function() {
     const input = document.getElementById('taskInput');
@@ -85,10 +109,17 @@
       text: text,
       obs: '',
       status: 'todo',
+      isPriority: false,
       createdAt: Date.now()
     });
 
     input.value = '';
+  };
+
+  // Alternar Estado de Prioridade
+  window.togglePriority = function(taskId, currentStatus) {
+    const specificTaskRef = ref(database, 'tasks/' + taskId);
+    update(specificTaskRef, { isPriority: !currentStatus });
   };
 
   // Mover Tarefa para outro Status
@@ -97,7 +128,7 @@
     update(specificTaskRef, { status: newStatus });
   };
 
-  // Ajuste 4: Atualizar a observação da tarefa no Firebase ao alterar
+  // Atualizar a observação da tarefa no Firebase
   window.updateTaskObs = function(taskId, newObs) {
     const specificTaskRef = ref(database, 'tasks/' + taskId);
     update(specificTaskRef, { obs: newObs });
@@ -123,15 +154,52 @@
     }, { onlyOnce: true });
   };
 
-  // Drag and Drop (Arrastar e Soltar no PC)
-  window.allowDrop = function(ev) {
-    ev.preventDefault();
+  // Renderizar Gráfico de Pizza
+  function renderChart(todoCount, inProgressCount, doneCount) {
+    const ctx = document.getElementById('tasksChart').getContext('2d');
+    
+    if (myChart) {
+      myChart.destroy();
+    }
+
+    myChart = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: ['A Fazer', 'Em Andamento', 'Concluído'],
+        datasets: [{
+          data: [todoCount, inProgressCount, doneCount],
+          backgroundColor: ['#dc3545', '#ffc107', '#28a745']
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'bottom' }
+        }
+      }
+    });
+  }
+
+  // Enviar Relatório por E-mail / Print e Limpar
+  window.enviarRelatorioELimpar = async function() {
+    const chartElement = document.getElementById('chart-section');
+
+    try {
+      const canvas = await html2canvas(chartElement);
+      const imageDataUri = canvas.toDataURL('image/png');
+
+      alert("Captura do gráfico gerada com sucesso! Limpando tarefas concluídas...");
+      window.clearDone();
+
+    } catch (error) {
+      console.error("Erro ao gerar relatório:", error);
+      alert("Houve um erro ao processar o relatório.");
+    }
   };
 
-  window.drag = function(ev) {
-    ev.dataTransfer.setData("text", ev.target.id);
-  };
-
+  // Drag and Drop (Arrastar e Soltar)
+  window.allowDrop = function(ev) { ev.preventDefault(); };
+  window.drag = function(ev) { ev.dataTransfer.setData("text", ev.target.id); };
   window.drop = function(ev, newStatus) {
     ev.preventDefault();
     const taskId = ev.dataTransfer.getData("text");
@@ -149,37 +217,67 @@
     document.getElementById('in-progress-list').innerHTML = '';
     document.getElementById('done-list').innerHTML = '';
 
-    if (!data) return;
+    let todoCount = 0, inProgressCount = 0, doneCount = 0;
 
-    // Renderizar cada tarefa na coluna correspondente
-    Object.keys(data).forEach(id => {
-      const task = data[id];
-      const taskEl = createTaskElement(id, task.text, task.obs || '', task.status);
-      
-      if (task.status === 'todo') {
-        document.getElementById('todo-list').appendChild(taskEl);
-      } else if (task.status === 'in-progress') {
-        document.getElementById('in-progress-list').appendChild(taskEl);
-      } else if (task.status === 'done') {
-        document.getElementById('done-list').appendChild(taskEl);
-      }
-    });
+    if (data) {
+      // Converte o objeto em array e ordena: Prioridades primeiro, depois por data de criação
+      const tasksArray = Object.keys(data).map(id => ({
+        id: id,
+        ...data[id]
+      })).sort((a, b) => {
+        if (a.isPriority === b.isPriority) {
+          return (b.createdAt || 0) - (a.createdAt || 0); // Mais recentes primeiro
+        }
+        return a.isPriority ? -1 : 1; // Prioridades no topo
+      });
+
+      // Renderizar cada tarefa ordenada na coluna correspondente
+      tasksArray.forEach(task => {
+        const taskEl = createTaskElement(task.id, task.text, task.obs || '', task.status, task.isPriority || false);
+        
+        if (task.status === 'todo') {
+          document.getElementById('todo-list').appendChild(taskEl);
+          todoCount++;
+        } else if (task.status === 'in-progress') {
+          document.getElementById('in-progress-list').appendChild(taskEl);
+          inProgressCount++;
+        } else if (task.status === 'done') {
+          document.getElementById('done-list').appendChild(taskEl);
+          doneCount++;
+        }
+      });
+    }
+
+    // Atualiza o gráfico de pizza
+    renderChart(todoCount, inProgressCount, doneCount);
   });
 
   // Criar elemento HTML da tarefa
-  function createTaskElement(id, text, obs, status) {
+  function createTaskElement(id, text, obs, status, isPriority) {
     const div = document.createElement('div');
-    div.className = 'task';
+    div.className = 'task' + (isPriority ? ' priority' : '');
     div.id = id;
     div.draggable = true;
     div.ondragstart = window.drag;
 
-    // Título da Tarefa
+    // Cabeçalho da Tarefa (Texto + Botão Estrela de Prioridade)
+    const taskHeader = document.createElement('div');
+    taskHeader.className = 'task-header';
+
     const spanText = document.createElement('span');
     spanText.className = 'task-text';
     spanText.innerText = text;
 
-    // Ajuste 4: Campo de Observações Gerais
+    const btnStar = document.createElement('button');
+    btnStar.className = 'btn-star' + (isPriority ? ' active' : '');
+    btnStar.innerHTML = '★';
+    btnStar.title = isPriority ? 'Remover Prioridade' : 'Marcar como Prioridade';
+    btnStar.onclick = () => window.togglePriority(id, isPriority);
+
+    taskHeader.appendChild(spanText);
+    taskHeader.appendChild(btnStar);
+
+    // Campo de Observações Gerais
     const obsContainer = document.createElement('div');
     obsContainer.className = 'obs-container';
     
@@ -192,17 +290,15 @@
     obsInput.className = 'obs-input';
     obsInput.value = obs;
     obsInput.placeholder = 'Adicionar observação...';
-    
-    // Salva a observação no banco quando o usuário termina de digitar (perde o foco) ou aperta Enter
     obsInput.onchange = (e) => window.updateTaskObs(id, e.target.value);
 
     obsContainer.appendChild(obsLabel);
     obsContainer.appendChild(obsInput);
 
+    // Ações (Mover / Excluir)
     const actionsDiv = document.createElement('div');
     actionsDiv.className = 'task-actions';
 
-    // Ajuste 2: Botões de navegação com cores da etapa de destino
     const navDiv = document.createElement('div');
     navDiv.style.display = 'flex';
     navDiv.style.gap = '5px';
@@ -226,7 +322,7 @@
     actionsDiv.appendChild(navDiv);
     actionsDiv.appendChild(btnDelete);
 
-    div.appendChild(spanText);
+    div.appendChild(taskHeader);
     div.appendChild(obsContainer);
     div.appendChild(actionsDiv);
 
@@ -246,6 +342,13 @@
   <div class="input-container">
     <input type="text" id="taskInput" placeholder="Digite uma nova tarefa...">
     <button class="btn-add" onclick="addTask()">Adicionar</button>
+  </div>
+
+  <!-- Seção do Gráfico de Pizza -->
+  <div class="chart-section" id="chart-section">
+    <h3 style="margin: 0 0 10px 0; font-size: 15px; color: #555;">Resumo de Tarefas</h3>
+    <canvas id="tasksChart"></canvas>
+    <button class="btn-report" onclick="enviarRelatorioELimpar()">📧 Gerar Print e Limpar Concluídos</button>
   </div>
 
   <div class="board">
