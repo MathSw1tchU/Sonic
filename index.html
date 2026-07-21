@@ -22,7 +22,7 @@
   button.btn-add:hover { background: #0056b3; }
 
   /* Container do Gráfico */
-  .chart-section { background: white; padding: 15px; border-radius: 8px; width: 100%; max-width: 320px; margin: 0 auto; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; }
+  /*.chart-section { background: white; padding: 15px; border-radius: 8px; width: 100%; max-width: 320px; margin: 0 auto; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; } */
   
   /* Layout responsivo (Colunas empilhadas no celular e lado a lado no PC) */
   .board { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1200px; margin: 0 auto; }
@@ -155,7 +155,7 @@
   };
 
   // Renderizar Gráfico de Pizza
-  function renderChart(todoCount, inProgressCount, doneCount) {
+ /* function renderChart(todoCount, inProgressCount, doneCount) {
     const ctx = document.getElementById('tasksChart').getContext('2d');
     
     if (myChart) {
@@ -178,7 +178,7 @@
         }
       }
     });
-  }
+  } */
 
   // Enviar Relatório por E-mail / Print e Limpar
   window.enviarRelatorioELimpar = async function() {
