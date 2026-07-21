@@ -178,7 +178,7 @@
         }
       }
     });
-  } */
+  } 
 
   // Enviar Relatório por E-mail / Print e Limpar
   window.enviarRelatorioELimpar = async function() {
@@ -195,7 +195,7 @@
       console.error("Erro ao gerar relatório:", error);
       alert("Houve um erro ao processar o relatório.");
     }
-  };
+  };*/
 
   // Drag and Drop (Arrastar e Soltar)
   window.allowDrop = function(ev) { ev.preventDefault(); };
@@ -344,12 +344,12 @@
     <button class="btn-add" onclick="addTask()">Adicionar</button>
   </div>
 
-  <!-- Seção do Gráfico de Pizza -->
+  <!-- Seção do Gráfico de Pizza 
   <div class="chart-section" id="chart-section">
     <h3 style="margin: 0 0 10px 0; font-size: 15px; color: #555;">Resumo de Tarefas</h3>
     <canvas id="tasksChart"></canvas>
     <button class="btn-report" onclick="enviarRelatorioELimpar()">📧 Gerar Print e Limpar Concluídos</button>
-  </div>
+  </div> -->
 
   <div class="board">
     <!-- Coluna A Fazer (Borda Vermelha) -->
