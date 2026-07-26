@@ -3,77 +3,150 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <link rel="icon" type="image/png" href="IMG-20260720-WA0112.jpg">
- 
 <title>Dashboard Kanban</title>
 
-<!-- Chart.js para o Gráfico de Pizza -->
-<!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
-<!-- html2canvas para converter HTML em Imagem -->
+<!-- Favicon -->
+<link rel="icon" type="image/png" href="favicon.png">
+
+<!-- html2canvas para converter HTML em Imagem para o Relatório -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <style>
+  :root {
+    --bg-color: #f4f6f8;
+    --text-color: #333;
+    --card-bg: white;
+    --column-bg: #ebecf0;
+    --border-color: #ccc;
+    --input-bg: white;
+    --subtext-color: #666;
+  }
+
+  body.dark-mode {
+    --bg-color: #121212;
+    --text-color: #e0e0e0;
+    --card-bg: #1e1e1e;
+    --column-bg: #2d2d2d;
+    --border-color: #444;
+    --input-bg: #2b2b2b;
+    --subtext-color: #aaa;
+  }
+
   * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background: #f4f6f8; display: flex; flex-direction: column; gap: 20px; color: #333; }
+  body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    margin: 0; 
+    padding: 20px; 
+    background: var(--bg-color); 
+    color: var(--text-color);
+    display: flex; 
+    flex-direction: column; 
+    gap: 20px; 
+    transition: background 0.3s, color 0.3s;
+  }
   
-  .input-container { display: flex; gap: 10px; width: 100%; max-width: 600px; margin: 0 auto; }
-  input[type="text"] { padding: 12px; flex: 1; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; outline: none; }
-  input[type="text"]:focus { border-color: #007bff; }
+  /* TOPO: MODO ESCURO E BOTÃO DE RELATÓRIO */
+  .top-actions { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; }
+  .btn-theme-toggle { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+
+  /* ÁREA DE CRIAÇÃO E PESQUISA */
+  .controls-container { display: flex; flex-direction: column; gap: 15px; width: 100%; max-width: 900px; margin: 0 auto; }
   
-  button.btn-add { padding: 12px 20px; background: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
+  .input-card { background: var(--card-bg); padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--border-color); }
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  
+  input[type="text"], input[type="date"], select { 
+    padding: 10px 12px; 
+    border: 1px solid var(--border-color); 
+    border-radius: 6px; 
+    font-size: 14px; 
+    outline: none; 
+    background: var(--input-bg);
+    color: var(--text-color);
+  }
+  input[type="text"]:focus, input[type="date"]:focus, select:focus { border-color: #007bff; }
+  
+  .input-task { flex: 2; min-width: 200px; }
+  .input-tags { flex: 1; min-width: 130px; }
+  .input-date { flex: 1; min-width: 130px; }
+  
+  button.btn-add { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: bold; }
   button.btn-add:hover { background: #0056b3; }
 
-  /* Container do Gráfico */
-  /*.chart-section { background: white; padding: 15px; border-radius: 8px; width: 100%; max-width: 320px; margin: 0 auto; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; } */
+  /* BARRA DE PESQUISA E FILTROS */
+  .search-bar { display: flex; gap: 10px; background: var(--card-bg); padding: 12px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); align-items: center; flex-wrap: wrap; border: 1px solid var(--border-color); }
+  .search-input { flex: 2; min-width: 200px; }
+  .status-filter { flex: 1; min-width: 140px; }
+
+  /* CARDS DE RESUMO SUPERIORES */
+  .summary-container { display: flex; gap: 15px; width: 100%; max-width: 1200px; margin: 0 auto; flex-wrap: wrap; }
+  .summary-card { flex: 1; min-width: 200px; background: var(--card-bg); padding: 15px 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: space-between; border-left: 6px solid #ccc; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
   
-  /* Layout responsivo (Colunas empilhadas no celular e lado a lado no PC) */
+  .summary-card.todo { border-left-color: #dc3545; }
+  .summary-card.in-progress { border-left-color: #d39e00; }
+  .summary-card.done { border-left-color: #28a745; }
+
+  .summary-info h4 { margin: 0; font-size: 13px; color: var(--subtext-color); text-transform: uppercase; }
+  .summary-info span { font-size: 24px; font-weight: bold; color: var(--text-color); }
+  .summary-icon { font-size: 28px; opacity: 0.8; }
+
+  /* BOARD E COLUNAS KANBAN */
   .board { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1200px; margin: 0 auto; }
   @media (min-width: 768px) {
     .board { flex-direction: row; overflow-x: auto; align-items: flex-start; padding-bottom: 10px; }
   }
 
-  .column { background: #ebecf0; padding: 15px; border-radius: 8px; width: 100%; min-height: 200px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+  .column { background: var(--column-bg); padding: 15px; border-radius: 8px; width: 100%; min-height: 200px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
   @media (min-width: 768px) {
     .column { width: 320px; min-width: 280px; min-height: 350px; }
   }
 
-  /* Bordas coloridas nas colunas de cada etapa */
-  #todo { border-top: 6px solid #dc3545; }        /* Vermelho */
-  #in-progress { border-top: 6px solid #ffc107; } /* Amarelo */
-  #done { border-top: 6px solid #28a745; }        /* Verde */
+  #todo { border-top: 6px solid #dc3545; }
+  #in-progress { border-top: 6px solid #ffc107; }
+  #done { border-top: 6px solid #28a745; }
   
-  h2 { margin: 0 0 10px 0; font-size: 18px; text-align: center; color: #444; border-bottom: 2px solid #ddd; padding-bottom: 8px; }
+  .column-header { display: flex; align-items: center; justify-content: center; gap: 8px; border-bottom: 2px solid var(--border-color); padding-bottom: 8px; margin-bottom: 10px; }
+  .column-header h2 { margin: 0; border-bottom: none; padding-bottom: 0; font-size: 18px; color: var(--text-color); }
   
-  /* Estilos das Tarefas */
-  .task { background: white; padding: 12px; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.2s ease; border-left: 4px solid transparent; }
+  .task-count { background: #333; color: white; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 12px; min-width: 24px; text-align: center; }
+  #todo .task-count { background-color: #dc3545; }
+  #in-progress .task-count { background-color: #d39e00; }
+  #done .task-count { background-color: #28a745; }
+  
+  /* CARTÕES DE TAREFAS */
+  .task { background: var(--card-bg); padding: 12px; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.2s ease; border: 1px solid var(--border-color); border-left: 4px solid transparent; }
   .task:active { cursor: grabbing; }
-  
-  /* Destaque para Tarefas Prioritárias */
-  .task.priority { border-left: 5px solid #dc3545; background: #fffdf9; box-shadow: 0 2px 6px rgba(220, 53, 69, 0.2); }
+  .task.priority { border-left: 5px solid #dc3545; background: var(--card-bg); box-shadow: 0 2px 6px rgba(220, 53, 69, 0.2); }
+  .task.overdue { border-right: 4px solid #dc3545; }
 
   .task-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .task-text { font-size: 15px; font-weight: bold; word-break: break-word; color: #222; flex: 1; }
+  .task-text { font-size: 15px; font-weight: bold; word-break: break-word; color: var(--text-color); flex: 1; }
 
-  /* Botão de Prioridade (Estrela) */
   .btn-star { background: none; border: none; cursor: pointer; font-size: 18px; color: #ccc; padding: 0 4px; transition: transform 0.1s; }
   .btn-star:hover { transform: scale(1.2); }
   .btn-star.active { color: #ffc107; }
 
-  /* Campo de observações gerais */
+  .tags-wrapper { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag-item { background: var(--column-bg); color: var(--text-color); font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+  .tag-item:hover { background: #007bff; color: white; }
+
+  .deadline-badge { font-size: 11px; font-weight: bold; color: var(--subtext-color); display: flex; align-items: center; gap: 4px; }
+  .deadline-badge.overdue-text { color: #dc3545; }
+
+  .time-logs { font-size: 10px; color: var(--subtext-color); display: flex; flex-direction: column; gap: 2px; border-top: 1px dashed var(--border-color); padding-top: 6px; }
+
   .obs-container { display: flex; flex-direction: column; gap: 4px; }
-  .obs-label { font-size: 11px; font-weight: bold; color: #666; text-transform: uppercase; }
-  .obs-input { padding: 6px 8px; font-size: 13px; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; }
-  .obs-input:focus { border-color: #007bff; background: #fff; outline: none; }
+  .obs-label { font-size: 11px; font-weight: bold; color: var(--subtext-color); text-transform: uppercase; }
+  .obs-input { padding: 6px 8px; font-size: 13px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--input-bg); color: var(--text-color); }
+  .obs-input:focus { border-color: #007bff; outline: none; }
   
   .task-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; flex-wrap: wrap; gap: 5px; }
-  
-  /* Botões com cores correspondentes à etapa de destino */
   .btn-move { border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; color: white; }
-  .btn-to-todo { background-color: #dc3545; }        /* Vermelho */
+  .btn-to-todo { background-color: #dc3545; }
   .btn-to-todo:hover { background-color: #bd2130; }
-  .btn-to-in-progress { background-color: #d39e00; }  /* Amarelo */
+  .btn-to-in-progress { background-color: #d39e00; }
   .btn-to-in-progress:hover { background-color: #b38600; }
-  .btn-to-done { background-color: #28a745; }        /* Verde */
+  .btn-to-done { background-color: #28a745; }
   .btn-to-done:hover { background-color: #1e7e34; }
 
   .btn-delete { background: #6c757d; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
@@ -82,72 +155,119 @@
   .clear-container { margin-top: auto; padding-top: 10px; }
   .btn-clear { width: 100%; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; }
   .btn-clear:hover { background: #5a6268; }
+  
+  .btn-report-header { background: #17a2b8; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+  .btn-report-header:hover { background: #138496; }
 
-  .btn-report { margin: 10px auto 0; display: block; background: #17a2b8; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 12px; }
-  .btn-report:hover { background: #138496; }
+  /* MODAL DE CONFIRMAÇÃO */
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+  .modal-overlay.active { display: flex; }
+  .modal-box { background: var(--card-bg); color: var(--text-color); padding: 20px; border-radius: 8px; max-width: 320px; width: 90%; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: 1px solid var(--border-color); }
+  .modal-actions { display: flex; gap: 10px; justify-content: center; margin-top: 15px; }
+  .btn-modal-cancel { background: #6c757d; color: white; border: none; padding: 8px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+  .btn-modal-confirm { background: #dc3545; color: white; border: none; padding: 8px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; }
 </style>
 
-<!-- Configuração e Lógica do Firebase via Módulo -->
+<!-- Lógica Firebase Módulo -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
   import { getDatabase, ref, set, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
   import { firebaseConfig } from "./firebase-config.js";
 
-  // Inicializa o Firebase
   const app = initializeApp(firebaseConfig);
   const database = getDatabase(app);
   const tasksRef = ref(database, 'tasks');
 
-  let myChart = null;
+  let allTasksCache = [];
+  let taskIdToDelete = null;
+
+  // Dark Mode Toggle
+  window.toggleTheme = function() {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    localStorage.setItem('kanban-theme', isDark ? 'dark' : 'light');
+    document.getElementById('theme-icon').innerText = isDark ? '☀️' : '🌙';
+  };
+
+  // Carregar tema salvo
+  if (localStorage.getItem('kanban-theme') === 'dark') {
+    document.body.classList.add('dark-mode');
+    setTimeout(() => {
+      const themeIcon = document.getElementById('theme-icon');
+      if (themeIcon) themeIcon.innerText = '☀️';
+    }, 100);
+  }
 
   // Adicionar Tarefa
   window.addTask = function() {
     const input = document.getElementById('taskInput');
+    const tagsInput = document.getElementById('tagsInput');
+    const deadlineInput = document.getElementById('deadlineInput');
+    
     const text = input.value.trim();
     if (!text) return;
+
+    const rawTags = tagsInput.value.split(',');
+    const tagsArray = rawTags.map(t => t.trim()).filter(t => t.length > 0);
 
     const newTaskRef = push(tasksRef);
     set(newTaskRef, {
       text: text,
+      tags: tagsArray,
+      deadline: deadlineInput.value || '',
       obs: '',
       status: 'todo',
       isPriority: false,
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      completedAt: null
     });
 
     input.value = '';
+    tagsInput.value = '';
+    deadlineInput.value = '';
   };
 
-  // Alternar Estado de Prioridade
   window.togglePriority = function(taskId, currentStatus) {
-    const specificTaskRef = ref(database, 'tasks/' + taskId);
-    update(specificTaskRef, { isPriority: !currentStatus });
+    update(ref(database, 'tasks/' + taskId), { isPriority: !currentStatus });
   };
 
-  // Mover Tarefa para outro Status
+  // Mover Tarefa e Gravar Data de Conclusão (Log)
   window.moveTask = function(taskId, newStatus) {
-    const specificTaskRef = ref(database, 'tasks/' + taskId);
-    update(specificTaskRef, { status: newStatus });
+    const updates = { status: newStatus };
+    if (newStatus === 'done') {
+      updates.completedAt = Date.now();
+    } else {
+      updates.completedAt = null; // Reseta se voltar
+    }
+    update(ref(database, 'tasks/' + taskId), updates);
   };
 
-  // Atualizar a observação da tarefa no Firebase
   window.updateTaskObs = function(taskId, newObs) {
-    const specificTaskRef = ref(database, 'tasks/' + taskId);
-    update(specificTaskRef, { obs: newObs });
+    update(ref(database, 'tasks/' + taskId), { obs: newObs });
   };
 
-  // Deletar Tarefa individual
-  window.deleteTask = function(taskId) {
-    const specificTaskRef = ref(database, 'tasks/' + taskId);
-    remove(specificTaskRef);
+  // Abrir Modal de Exclusão
+  window.askDeleteTask = function(taskId) {
+    taskIdToDelete = taskId;
+    document.getElementById('confirmModal').classList.add('active');
   };
 
-  // Limpar todas as tarefas concluídas
+  window.closeModal = function() {
+    taskIdToDelete = null;
+    document.getElementById('confirmModal').classList.remove('active');
+  };
+
+  window.confirmDelete = function() {
+    if (taskIdToDelete) {
+      remove(ref(database, 'tasks/' + taskIdToDelete));
+      closeModal();
+    }
+  };
+
   window.clearDone = function() {
     onValue(tasksRef, (snapshot) => {
       const data = snapshot.val();
       if (!data) return;
-      
       Object.keys(data).forEach(id => {
         if (data[id].status === 'done') {
           remove(ref(database, 'tasks/' + id));
@@ -156,225 +276,187 @@
     }, { onlyOnce: true });
   };
 
-  // Renderizar Gráfico de Pizza
- /* function renderChart(todoCount, inProgressCount, doneCount) {
-    const ctx = document.getElementById('tasksChart').getContext('2d');
-    
-    if (myChart) {
-      myChart.destroy();
-    }
+  window.filterByTag = function(tagName) {
+    document.getElementById('searchInput').value = tagName;
+    window.applyFilters();
+  };
 
-    myChart = new Chart(ctx, {
-      type: 'pie',
-      data: {
-        labels: ['A Fazer', 'Em Andamento', 'Concluído'],
-        datasets: [{
-          data: [todoCount, inProgressCount, doneCount],
-          backgroundColor: ['#dc3545', '#ffc107', '#28a745']
-        }]
-      },
-      options: {
-        responsive: true,
-        plugins: {
-          legend: { position: 'bottom' }
-        }
-      }
+  window.applyFilters = function() {
+    const searchText = document.getElementById('searchInput').value.toLowerCase().trim();
+    const statusFilter = document.getElementById('statusFilter').value;
+
+    const filtered = allTasksCache.filter(task => {
+      const matchesStatus = (statusFilter === 'all') || (task.status === statusFilter);
+      const taskText = task.text.toLowerCase();
+      const taskObs = (task.obs || '').toLowerCase();
+      const taskTags = (task.tags || []).join(' ').toLowerCase();
+
+      const matchesSearch = taskText.includes(searchText) || 
+                            taskObs.includes(searchText) || 
+                            taskTags.includes(searchText);
+
+      return matchesStatus && matchesSearch;
     });
-  } 
 
-  // Enviar Relatório por E-mail / Print e Limpar
+    renderTasksList(filtered);
+  };
+
   window.enviarRelatorioELimpar = async function() {
-    const chartElement = document.getElementById('chart-section');
-
+    const summaryElement = document.getElementById('summary-container');
     try {
-      const canvas = await html2canvas(chartElement);
-      const imageDataUri = canvas.toDataURL('image/png');
-
-      alert("Captura do gráfico gerada com sucesso! Limpando tarefas concluídas...");
+      await html2canvas(summaryElement);
+      alert("Relatório gerado! Limpando tarefas concluídas...");
       window.clearDone();
-
     } catch (error) {
       console.error("Erro ao gerar relatório:", error);
-      alert("Houve um erro ao processar o relatório.");
     }
-  };*/
+  };
 
-  // Drag and Drop (Arrastar e Soltar)
   window.allowDrop = function(ev) { ev.preventDefault(); };
   window.drag = function(ev) { ev.dataTransfer.setData("text", ev.target.id); };
   window.drop = function(ev, newStatus) {
     ev.preventDefault();
     const taskId = ev.dataTransfer.getData("text");
-    if (taskId) {
-      window.moveTask(taskId, newStatus);
-    }
+    if (taskId) window.moveTask(taskId, newStatus);
   };
 
-  // Sincronização em tempo real do Banco de Dados
   onValue(tasksRef, (snapshot) => {
     const data = snapshot.val();
-    
-    // Limpar colunas
-    document.getElementById('todo-list').innerHTML = '';
-    document.getElementById('in-progress-list').innerHTML = '';
-    document.getElementById('done-list').innerHTML = '';
-
     let todoCount = 0, inProgressCount = 0, doneCount = 0;
+    allTasksCache = [];
 
     if (data) {
-      // Converte o objeto em array e ordena: Prioridades primeiro, depois por data de criação
-      const tasksArray = Object.keys(data).map(id => ({
+      allTasksCache = Object.keys(data).map(id => ({
         id: id,
         ...data[id]
       })).sort((a, b) => {
         if (a.isPriority === b.isPriority) {
-          return (b.createdAt || 0) - (a.createdAt || 0); // Mais recentes primeiro
+          return (b.createdAt || 0) - (a.createdAt || 0);
         }
-        return a.isPriority ? -1 : 1; // Prioridades no topo
+        return a.isPriority ? -1 : 1;
       });
 
-      // Renderizar cada tarefa ordenada na coluna correspondente
-      tasksArray.forEach(task => {
-        const taskEl = createTaskElement(task.id, task.text, task.obs || '', task.status, task.isPriority || false);
-        
-        if (task.status === 'todo') {
-          document.getElementById('todo-list').appendChild(taskEl);
-          todoCount++;
-        } else if (task.status === 'in-progress') {
-          document.getElementById('in-progress-list').appendChild(taskEl);
-          inProgressCount++;
-        } else if (task.status === 'done') {
-          document.getElementById('done-list').appendChild(taskEl);
-          doneCount++;
-        }
+      allTasksCache.forEach(task => {
+        if (task.status === 'todo') todoCount++;
+        else if (task.status === 'in-progress') inProgressCount++;
+        else if (task.status === 'done') doneCount++;
       });
     }
 
-    // Atualiza o gráfico de pizza
-    renderChart(todoCount, inProgressCount, doneCount);
+    document.getElementById('summary-todo-count').innerText = todoCount;
+    document.getElementById('summary-in-progress-count').innerText = inProgressCount;
+    document.getElementById('summary-done-count').innerText = doneCount;
+
+    document.getElementById('todo-count').innerText = todoCount;
+    document.getElementById('in-progress-count').innerText = inProgressCount;
+    document.getElementById('done-count').innerText = doneCount;
+
+    window.applyFilters();
   });
 
-  // Criar elemento HTML da tarefa
-  function createTaskElement(id, text, obs, status, isPriority) {
+  function formatDate(timestamp) {
+    if (!timestamp) return '';
+    const date = new Date(timestamp);
+    return date.toLocaleDateString('pt-BR') + ' às ' + date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderTasksList(tasks) {
+    document.getElementById('todo-list').innerHTML = '';
+    document.getElementById('in-progress-list').innerHTML = '';
+    document.getElementById('done-list').innerHTML = '';
+
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    tasks.forEach(task => {
+      const isOverdue = task.deadline && task.deadline < todayStr && task.status !== 'done';
+      const taskEl = createTaskElement(task, isOverdue);
+      
+      if (task.status === 'todo') document.getElementById('todo-list').appendChild(taskEl);
+      else if (task.status === 'in-progress') document.getElementById('in-progress-list').appendChild(taskEl);
+      else if (task.status === 'done') document.getElementById('done-list').appendChild(taskEl);
+    });
+  }
+
+  function createTaskElement(task, isOverdue) {
     const div = document.createElement('div');
-    div.className = 'task' + (isPriority ? ' priority' : '');
-    div.id = id;
+    div.className = 'task' + (task.isPriority ? ' priority' : '') + (isOverdue ? ' overdue' : '');
+    div.id = task.id;
     div.draggable = true;
     div.ondragstart = window.drag;
 
-    // Cabeçalho da Tarefa (Texto + Botão Estrela de Prioridade)
+    // Header
     const taskHeader = document.createElement('div');
     taskHeader.className = 'task-header';
 
     const spanText = document.createElement('span');
     spanText.className = 'task-text';
-    spanText.innerText = text;
+    spanText.innerText = task.text;
 
     const btnStar = document.createElement('button');
-    btnStar.className = 'btn-star' + (isPriority ? ' active' : '');
+    btnStar.className = 'btn-star' + (task.isPriority ? ' active' : '');
     btnStar.innerHTML = '★';
-    btnStar.title = isPriority ? 'Remover Prioridade' : 'Marcar como Prioridade';
-    btnStar.onclick = () => window.togglePriority(id, isPriority);
+    btnStar.onclick = () => window.togglePriority(task.id, task.isPriority);
 
     taskHeader.appendChild(spanText);
     taskHeader.appendChild(btnStar);
 
-    // Campo de Observações Gerais
+    // TAGS
+    const tagsWrapper = document.createElement('div');
+    tagsWrapper.className = 'tags-wrapper';
+    (task.tags || []).forEach(tagText => {
+      const tagSpan = document.createElement('span');
+      tagSpan.className = 'tag-item';
+      tagSpan.innerText = '#' + tagText;
+      tagSpan.onclick = () => window.filterByTag(tagText);
+      tagsWrapper.appendChild(tagSpan);
+    });
+
+    // Deadline / Prazo
+    let deadlineBadge = null;
+    if (task.deadline) {
+      deadlineBadge = document.createElement('div');
+      deadlineBadge.className = 'deadline-badge' + (isOverdue ? ' overdue-text' : '');
+      const [year, month, day] = task.deadline.split('-');
+      deadlineBadge.innerHTML = `📅 Prazo: ${day}/${month}/${year} ${isOverdue ? '(Atrasado!)' : ''}`;
+    }
+
+    // Observações
     const obsContainer = document.createElement('div');
     obsContainer.className = 'obs-container';
-    
     const obsLabel = document.createElement('span');
     obsLabel.className = 'obs-label';
     obsLabel.innerText = 'Obs. Gerais:';
-    
     const obsInput = document.createElement('input');
     obsInput.type = 'text';
     obsInput.className = 'obs-input';
-    obsInput.value = obs;
+    obsInput.value = task.obs || '';
     obsInput.placeholder = 'Adicionar observação...';
-    obsInput.onchange = (e) => window.updateTaskObs(id, e.target.value);
-
+    obsInput.onchange = (e) => window.updateTaskObs(task.id, e.target.value);
     obsContainer.appendChild(obsLabel);
     obsContainer.appendChild(obsInput);
 
-    // Ações (Mover / Excluir)
+    // Logs de Horário
+    const logsDiv = document.createElement('div');
+    logsDiv.className = 'time-logs';
+    let logsHtml = `<span>Criado: ${formatDate(task.createdAt)}</span>`;
+    if (task.completedAt && task.status === 'done') {
+      logsHtml += `<span>Concluído: ${formatDate(task.completedAt)}</span>`;
+    }
+    logsDiv.innerHTML = logsHtml;
+
+    // Ações
     const actionsDiv = document.createElement('div');
     actionsDiv.className = 'task-actions';
-
     const navDiv = document.createElement('div');
     navDiv.style.display = 'flex';
     navDiv.style.gap = '5px';
 
-    if (status === 'todo') {
-      navDiv.innerHTML = `<button class="btn-move btn-to-in-progress" onclick="moveTask('${id}', 'in-progress')">▶ Em Andamento</button>`;
-    } else if (status === 'in-progress') {
+    if (task.status === 'todo') {
+      navDiv.innerHTML = `<button class="btn-move btn-to-in-progress" onclick="moveTask('${task.id}', 'in-progress')">▶ Em Andamento</button>`;
+    } else if (task.status === 'in-progress') {
       navDiv.innerHTML = `
-        <button class="btn-move btn-to-todo" onclick="moveTask('${id}', 'todo')">◀ A Fazer</button>
-        <button class="btn-move btn-to-done" onclick="moveTask('${id}', 'done')">▶ Concluído</button>
+        <button class="btn-move btn-to-todo" onclick="moveTask('${task.id}', 'todo')">◀ A Fazer</button>
+        <button class="btn-move btn-to-done" onclick="moveTask('${task.id}', 'done')">▶ Concluído</button>
       `;
-    } else if (status === 'done') {
-      navDiv.innerHTML = `<button class="btn-move btn-to-in-progress" onclick="moveTask('${id}', 'in-progress')">◀ Em Andamento</button>`;
-    }
-
-    const btnDelete = document.createElement('button');
-    btnDelete.className = 'btn-delete';
-    btnDelete.innerText = 'Excluir';
-    btnDelete.onclick = () => window.deleteTask(id);
-
-    actionsDiv.appendChild(navDiv);
-    actionsDiv.appendChild(btnDelete);
-
-    div.appendChild(taskHeader);
-    div.appendChild(obsContainer);
-    div.appendChild(actionsDiv);
-
-    return div;
-  }
-
-  // Permitir adicionar apertando a tecla Enter
-  document.getElementById('taskInput').addEventListener('keypress', function (e) {
-    if (e.key === 'Enter') {
-      window.addTask();
-    }
-  });
-</script>
-</head>
-<body>
-
-  <div class="input-container">
-    <input type="text" id="taskInput" placeholder="Digite uma nova tarefa...">
-    <button class="btn-add" onclick="addTask()">Adicionar</button>
-  </div>
-
-  <!-- Seção do Gráfico de Pizza 
-  <div class="chart-section" id="chart-section">
-    <h3 style="margin: 0 0 10px 0; font-size: 15px; color: #555;">Resumo de Tarefas</h3>
-    <canvas id="tasksChart"></canvas>
-    <button class="btn-report" onclick="enviarRelatorioELimpar()">📧 Gerar Print e Limpar Concluídos</button>
-  </div> -->
-
-  <div class="board">
-    <!-- Coluna A Fazer (Borda Vermelha) -->
-    <div class="column" id="todo" ondrop="drop(event, 'todo')" ondragover="allowDrop(event)">
-      <h2>A Fazer</h2>
-      <div id="todo-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
-    </div>
-
-    <!-- Coluna Em Andamento (Borda Amarela) -->
-    <div class="column" id="in-progress" ondrop="drop(event, 'in-progress')" ondragover="allowDrop(event)">
-      <h2>Em Andamento</h2>
-      <div id="in-progress-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
-    </div>
-
-    <!-- Coluna Concluído (Borda Verde) -->
-    <div class="column" id="done" ondrop="drop(event, 'done')" ondragover="allowDrop(event)">
-      <h2>Concluído</h2>
-      <div id="done-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
-      <div class="clear-container">
-        <button class="btn-clear" onclick="clearDone()">Limpar Concluídos</button>
-      </div>
-    </div>
-  </div>
-
-</body>
-</html>
+    } else if (task.status === 'done') {
+      navDiv.innerHTML = `<button class="btn-m
