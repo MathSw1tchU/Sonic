@@ -458,5 +458,134 @@
         <button class="btn-move btn-to-todo" onclick="moveTask('${task.id}', 'todo')">◀ A Fazer</button>
         <button class="btn-move btn-to-done" onclick="moveTask('${task.id}', 'done')">▶ Concluído</button>
       `;
-    } else if (task.status === 'done') {
-      navDiv.innerHTML = `<button class="btn-m
+    
+ } else if (task.status === 'done') {
+      navDiv.innerHTML = `<button class="btn-move btn-to-in-progress" onclick="moveTask('${task.id}', 'in-progress')">◀ Em Andamento</button>`;
+    }
+
+    const btnDelete = document.createElement('button');
+    btnDelete.className = 'btn-delete';
+    btnDelete.innerText = 'Excluir';
+    btnDelete.onclick = () => window.askDeleteTask(task.id);
+
+    actionsDiv.appendChild(navDiv);
+    actionsDiv.appendChild(btnDelete);
+
+    div.appendChild(taskHeader);
+    if ((task.tags || []).length > 0) div.appendChild(tagsWrapper);
+    if (deadlineBadge) div.appendChild(deadlineBadge);
+    div.appendChild(obsContainer);
+    div.appendChild(logsDiv);
+    div.appendChild(actionsDiv);
+
+    return div;
+  }
+
+  document.getElementById('taskInput').addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') window.addTask();
+  });
+</script>
+</head>
+<body>
+
+  <!-- TOPO SUPERIOR COM MODO ESCURO E RELATÓRIO -->
+  <div class="top-actions">
+    <button class="btn-theme-toggle" onclick="toggleTheme()">
+      <span id="theme-icon">🌙</span> Modos
+    </button>
+    <button class="btn-report-header" onclick="enviarRelatorioELimpar()">📧 Gerar Print e Limpar Concluídos</button>
+  </div>
+
+  <!-- CARDS DE RESUMO SUPERIORES -->
+  <div class="summary-container" id="summary-container">
+    <div class="summary-card todo">
+      <div class="summary-info">
+        <h4>A Fazer</h4>
+        <span id="summary-todo-count">0</span>
+      </div>
+      <div class="summary-icon">📌</div>
+    </div>
+    
+    <div class="summary-card in-progress">
+      <div class="summary-info">
+        <h4>Em Andamento</h4>
+        <span id="summary-in-progress-count">0</span>
+      </div>
+      <div class="summary-icon">⏳</div>
+    </div>
+    
+    <div class="summary-card done">
+      <div class="summary-info">
+        <h4>Concluído</h4>
+        <span id="summary-done-count">0</span>
+      </div>
+      <div class="summary-icon">✅</div>
+    </div>
+  </div>
+
+  <!-- CONTROLES: CRIAÇÃO E FILTROS -->
+  <div class="controls-container">
+    <div class="input-card">
+      <div class="input-row">
+        <input type="text" id="taskInput" class="input-task" placeholder="Digite uma nova tarefa...">
+        <input type="text" id="tagsInput" class="input-tags" placeholder="TAGs (ex: RH, Urgente)">
+        <input type="date" id="deadlineInput" class="input-date" title="Data Limite">
+        <button class="btn-add" onclick="addTask()">Adicionar</button>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" class="search-input" placeholder="🔍 Pesquisar por nome, tag ou observação..." oninput="applyFilters()">
+      <select id="statusFilter" class="status-filter" onchange="applyFilters()">
+        <option value="all">Todos os Status</option>
+        <option value="todo">A Fazer</option>
+        <option value="in-progress">Em Andamento</option>
+        <option value="done">Concluído</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- COLUNAS KANBAN -->
+  <div class="board">
+    <div class="column" id="todo" ondrop="drop(event, 'todo')" ondragover="allowDrop(event)">
+      <div class="column-header">
+        <h2>A Fazer</h2>
+        <span class="task-count" id="todo-count">0</span>
+      </div>
+      <div id="todo-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    </div>
+
+    <div class="column" id="in-progress" ondrop="drop(event, 'in-progress')" ondragover="allowDrop(event)">
+      <div class="column-header">
+        <h2>Em Andamento</h2>
+        <span class="task-count" id="in-progress-count">0</span>
+      </div>
+      <div id="in-progress-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    </div>
+
+    <div class="column" id="done" ondrop="drop(event, 'done')" ondragover="allowDrop(event)">
+      <div class="column-header">
+        <h2>Concluído</h2>
+        <span class="task-count" id="done-count">0</span>
+      </div>
+      <div id="done-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      <div class="clear-container">
+        <button class="btn-clear" onclick="clearDone()">Limpar Concluídos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO DE EXCLUSÃO -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-box">
+      <h3>Excluir Tarefa?</h3>
+      <p>Esta ação não pode ser desfeita.</p>
+      <div class="modal-actions">
+        <button class="btn-modal-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn-modal-confirm" onclick="confirmDelete()">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
